@@ -1,0 +1,81 @@
+name: Build RenPy APK and IPA
+
+on: [push]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Download RenPy & RAPT
+        run: |
+          H="www.renpy.org"
+          V="8.3.2"
+          wget -q "https://${H}/dl/${V}/renpy-${V}-sdk.tar.bz2"
+          tar -xf "renpy-${V}-sdk.tar.bz2"
+          mv "renpy-${V}-sdk" renpy-sdk
+          wget -q "https://${H}/dl/${V}/renpy-${V}-rapt.zip"
+          unzip -q "renpy-${V}-rapt.zip" -d renpy-sdk/
+
+      - name: Prepare Project & Build APK
+        run: |
+          mkdir -p project_dir
+          7z x game.7z.001 -oproject_dir/
+          [ -f script.rpy ] && cp -f script.rpy project_dir/game/script.rpy
+          cat << 'EOF' > project_dir/.android.json
+          {"layout": null, "orientation": "sensorLandscape", "package": "com.dev.novellapsycho", "include_pil": false, "numeric_version": 100, "expansion": false, "name": "NovellaPsycho", "source": false, "icon_name": "NovellaPsycho", "version": "1.0", "heap_size": "3", "update_always": true, "store": "none", "permissions": ["VIBRATE", "INTERNET"], "include_sqlite": false, "google_play_key": null, "google_play_salt": null}
+          EOF
+          keytool -genkey -v -keystore android.keystore -alias android -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Dev, OU=Dev, O=Dev, L=City, S=State, C=RU"
+          mkdir -p renpy-sdk/rapt/project
+          cp android.keystore renpy-sdk/rapt/android.keystore
+          cp android.keystore project_dir/android.keystore
+          xvfb-run -a ./renpy-sdk/renpy.sh ./renpy-sdk/launcher android_build ./project_dir --dest ./output
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: novella-android-apk
+          path: output/*.apk
+
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install p7zip & Download RenPy & RenIOS
+        run: |
+          brew install p7zip
+          H="www.renpy.org"
+          V="8.3.2"
+          curl -sL "https://${H}/dl/${V}/renpy-${V}-sdk.tar.bz2" -o renpy.tar.bz2
+          tar -xf renpy.tar.bz2
+          mv "renpy-${V}-sdk" renpy-sdk
+          curl -sL "https://${H}/dl/${V}/renpy-${V}-renios.zip" -o renios.zip
+          unzip -q renios.zip -d renpy-sdk/
+
+      - name: Prepare Project & Build IPA
+        run: |
+          mkdir -p project_dir
+          7z x game.7z.001 -oproject_dir/
+          [ -f script.rpy ] && cp -f script.rpy project_dir/game/script.rpy
+          ./renpy-sdk/renpy.sh ./renpy-sdk/launcher ios_create ./project_dir ./ios_project
+          cd ios_project
+          xcodebuild -project novellapsycho.xcodeproj -alltargets -configuration Release -sdk iphoneos build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=./build
+          mkdir -p Payload
+          cp -r build/*.app Payload/
+          zip -r -q ../novella.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: novella-ios-ipa
+          path: novella.ipa
