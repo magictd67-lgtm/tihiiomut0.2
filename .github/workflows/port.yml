@@ -29,11 +29,13 @@ jobs:
         run: |
           mkdir -p project_dir
           7z x game.7z.001 -oproject_dir/
-          printf '\ninit python:\n    build.package = "com.dev.mynovella"\n    build.version = "1.0"\n    build.name = "MyNovella"\n    android.package = "com.dev.mynovella"\n    android.numeric_version = 100\n    android.version = "1.0"\n    android.permissions = ["INTERNET"]\n' >> project_dir/game/options.rpy
+          cat << 'EOF' > project_dir/.android.json
+          {"layout": null, "orientation": "sensorLandscape", "package": "com.dev.novellapsycho", "include_pil": false, "numeric_version": 100, "expansion": false, "name": "NovellaPsycho", "source": false, "icon_name": "NovellaPsycho", "version": "1.0", "heap_size": "3", "update_always": true, "store": "none", "permissions": ["VIBRATE", "INTERNET"], "include_sqlite": false, "google_play_key": null, "google_play_salt": null}
+          EOF
           keytool -genkey -v -keystore android.keystore -alias android -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Dev, OU=Dev, O=Dev, L=City, S=State, C=RU"
           mkdir -p renpy-sdk/rapt/project
           cp android.keystore renpy-sdk/rapt/android.keystore
-          xvfb-run -a ./renpy-sdk/renpy.sh ./renpy-sdk/launcher android_build ./project_dir --dest ./output || (cat project_dir/traceback.txt || true; exit 1)
+          xvfb-run -a ./renpy-sdk/renpy.sh ./renpy-sdk/launcher android_build ./project_dir --dest ./output
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -62,10 +64,9 @@ jobs:
         run: |
           mkdir -p project_dir
           7z x game.7z.001 -oproject_dir/
-          printf '\ninit python:\n    build.package = "com.dev.mynovella"\n    build.version = "1.0"\n    build.name = "MyNovella"\n' >> project_dir/game/options.rpy
-          ./renpy-sdk/renpy.sh ./renpy-sdk/launcher ios_create ./project_dir ./ios_project || (cat project_dir/traceback.txt || true; exit 1)
+          ./renpy-sdk/renpy.sh ./renpy-sdk/launcher ios_create ./project_dir ./ios_project
           cd ios_project
-          xcodebuild -project *.xcodeproj -scheme * -configuration Release -sdk iphoneos build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=./build
+          xcodebuild -project novellapsycho.xcodeproj -scheme novellapsycho -configuration Release -sdk iphoneos build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=./build
           mkdir -p Payload
           cp -r build/*.app Payload/
           zip -r -q ../novella.ipa Payload
