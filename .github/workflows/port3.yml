@@ -1,10 +1,10 @@
-name: Build RenPy IPA Fast
+name: Build RenPy IPA
 
 on: [push]
 
 jobs:
   build-ios:
-    runs-on: macos-15
+    runs-on: macos-14
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -27,7 +27,7 @@ jobs:
           [ -f script.rpy ] && cp -f script.rpy project_dir/game/script.rpy
           ./renpy-sdk/renpy.sh ./renpy-sdk/launcher ios_create ./project_dir ./ios_project
           cd ios_project
-          xcodebuild -project novellapsycho.xcodeproj -alltargets -configuration Release -sdk iphoneos build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=./build
+          xcodebuild -project *.xcodeproj -alltargets -configuration Release -sdk iphoneos build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=./build
           mkdir -p Payload
           cp -r build/*.app Payload/
           zip -r -q ../novella.ipa Payload
