@@ -4,7 +4,7 @@ on: [push]
 
 jobs:
   build-ios:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -22,9 +22,9 @@ jobs:
 
       - name: Prepare Project & Build IPA
         run: |
+          for f in *" 2"; do [ -e "$f" ] && mv "$f" "${f% 2}"; done
           mkdir -p project_dir
           7z x game.7z.001 -oproject_dir/
-          [ -f script.rpy ] && cp -f script.rpy project_dir/game/script.rpy
           ./renpy-sdk/renpy.sh ./renpy-sdk/launcher ios_create ./project_dir ./ios_project
           cd ios_project
           xcodebuild -project *.xcodeproj -alltargets -configuration Release -sdk iphoneos build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=./build
