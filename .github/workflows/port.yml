@@ -35,6 +35,8 @@ jobs:
           keytool -genkey -v -keystore android.keystore -alias android -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Dev, OU=Dev, O=Dev, L=City, S=State, C=RU"
           mkdir -p renpy-sdk/rapt/project
           cp android.keystore renpy-sdk/rapt/android.keystore
+          cp android.keystore project_dir/android.keystore
+
           xvfb-run -a ./renpy-sdk/renpy.sh ./renpy-sdk/launcher android_build ./project_dir --dest ./output
 
       - name: Upload APK
