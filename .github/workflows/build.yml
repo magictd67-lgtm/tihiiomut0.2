@@ -1,0 +1,106 @@
+name: Build Tihiy Omut (Win, Android, iOS)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  # --- 1. СБОРКА ДЛЯ WINDOWS (.EXE) И ANDROID (.APK) ---
+  build-win-android:
+    runs-on: ubuntu-latest
+    env:
+      RENPY_VER: "8.3.4"
+      PROJECT_DIR: "${{ github.workspace }}"
+
+    steps:
+      - name: Скачиваем код проекта
+        uses: actions/checkout@v4
+
+      - name: Устанавливаем Java 17 (нужна для сборки APK)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Скачиваем Ren'Py SDK и RAPT
+        run: |
+          wget -q https://renpy.org{RENPY_VER}/renpy-${RENPY_VER}-sdk.tar.bz2
+          tar -xf renpy-${RENPY_VER}-sdk.tar.bz2
+          mv renpy-${RENPY_VER}-sdk renpy-sdk
+          wget -q https://renpy.org{RENPY_VER}/rapt-${RENPY_VER}.zip
+          unzip -q rapt-${RENPY_VER}.zip -d renpy-sdk/
+
+      - name: Настраиваем конфиг Android для «Тихого омута»
+        run: |
+          cat << 'EOF' > "${PROJECT_DIR}/.android.json"
+          {
+            "layout": null,
+            "package": "com.siberianecho.tihiyomut",
+            "include_pil": false,
+            "numeric_version": 104,
+            "expansion": false,
+            "name": "Тихий омут",
+            "source": false,
+            "icon_name": "Тихий омут",
+            "version": "1.4",
+            "heap_size": "3",
+            "update_icons": true,
+            "permissions": ["VIBRATE"],
+            "include_sqlite": false,
+            "store": "none",
+            "orientation": "sensorLandscape"
+          }
+          EOF
+
+      - name: Собираем Windows версию (TihiyOmut-win.zip)
+        run: |
+          ./renpy-sdk/renpy.sh ./renpy-sdk/launcher distribute "${PROJECT_DIR}" --package win --destination "${PROJECT_DIR}/dists"
+
+      - name: Устанавливаем Android SDK и собираем APK
+        run: |
+          yes | ./renpy-sdk/renpy.sh ./renpy-sdk/rapt android_build "${PROJECT_DIR}" assembleRelease --dest "${PROJECT_DIR}/dists"
+
+      - name: Загружаем готовые файлы Windows и Android
+        uses: actions/upload-artifact@v4
+        with:
+          name: TihiyOmut-Win-And-Android
+          path: dists/*
+
+  # --- 2. СБОРКА ДЛЯ IPHONE (.IPA) НА MACOS ---
+  build-ios:
+    runs-on: macos-latest
+    env:
+      RENPY_VER: "8.3.4"
+      PROJECT_DIR: "${{ github.workspace }}"
+
+    steps:
+      - name: Скачиваем код проекта
+        uses: actions/checkout@v4
+
+      - name: Скачиваем Ren'Py SDK и Renios
+        run: |
+          curl -sLO https://renpy.org{RENPY_VER}/renpy-${RENPY_VER}-sdk.tar.bz2
+          tar -xf renpy-${RENPY_VER}-sdk.tar.bz2
+          mv renpy-${RENPY_VER}-sdk renpy-sdk
+          curl -sLO https://renpy.org{RENPY_VER}/renios-${RENPY_VER}.zip
+          unzip -q renios-${RENPY_VER}.zip -d renpy-sdk/
+
+      - name: Генерируем Xcode проект для «Тихого омута»
+        run: |
+          ./renpy-sdk/renpy.sh ./renpy-sdk/renios ios_create "${PROJECT_DIR}" "${PROJECT_DIR}/ios-build" "Тихий омут" "com.siberianecho.tihiyomut"
+          ./renpy-sdk/renpy.sh ./renpy-sdk/renios ios_populate "${PROJECT_DIR}" "${PROJECT_DIR}/ios-build"
+
+      - name: Собираем неподписанный IPA (для установки через ESign / SideStore)
+        run: |
+          cd "${PROJECT_DIR}/ios-build"
+          xcodebuild -project "Тихий омут.xcodeproj" -scheme "Тихий омут" -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p Payload
+          cp -r build/Release-iphoneos/*.app Payload/
+          zip -qr "${PROJECT_DIR}/TihiyOmut-1.4-ios.ipa" Payload
+
+      - name: Загружаем готовый IPA для iPhone
+        uses: actions/upload-artifact@v4
+        with:
+          name: TihiyOmut-iOS-IPA
+          path: TihiyOmut-1.4-ios.ipa
