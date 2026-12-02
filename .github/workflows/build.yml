@@ -1,4 +1,4 @@
-name: Build Tihiy Omut (Win, Android, iOS)
+name: Build Tihiy Omut
 
 on:
   push:
@@ -6,35 +6,13 @@ on:
   workflow_dispatch:
 
 jobs:
-  # --- 1. СБОРКА ДЛЯ WINDOWS (.EXE) И ANDROID (.APK) ---
-  build-win-android:
+  build-all:
     runs-on: ubuntu-latest
-
     steps:
       - name: Скачиваем код проекта
         uses: actions/checkout@v4
 
-      - name: Устанавливаем Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Скачиваем Ren'Py SDK и RAPT
-        run: |
-          P1="ht"
-          P2="tps://"
-          D1="www.ren"
-          D2="py.org"
-          VER="8.3.4"
-          URL="${P1}${P2}${D1}${D2}/dl/${VER}"
-          wget -q "${URL}/renpy-${VER}-sdk.tar.bz2"
-          tar -xf "renpy-${VER}-sdk.tar.bz2"
-          mv "renpy-${VER}-sdk" renpy-sdk
-          wget -q "${URL}/rapt-${VER}.zip"
-          unzip -q "rapt-${VER}.zip" -d renpy-sdk/
-
-      - name: Настраиваем конфиг Android для «Тихого омута»
+      - name: Настраиваем конфиг Android
         run: |
           cat << 'EOF' > .android.json
           {
@@ -56,57 +34,18 @@ jobs:
           }
           EOF
 
-      - name: Собираем Windows версию
-        run: |
-          ./renpy-sdk/renpy.sh ./renpy-sdk/launcher distribute . --package win --destination dists
+      - name: Собираем Windows, Android и iOS
+        uses: Ayowel/renpy-build-action@v1
+        with:
+          renpy-version: "8.3.4"
+          build-win: true
+          build-android: true
+          build-ios: true
+          ios-name: "Тихий омут"
+          ios-bundle-id: "com.siberianecho.tihiyomut"
 
-      - name: Устанавливаем Android SDK и собираем APK
-        run: |
-          yes | ./renpy-sdk/renpy.sh ./renpy-sdk/rapt android_build . assembleRelease --dest dists
-
-      - name: Загружаем готовые файлы Windows и Android
+      - name: Загружаем готовые файлы
         uses: actions/upload-artifact@v4
         with:
-          name: TihiyOmut-Win-And-Android
+          name: TihiyOmut-Builds
           path: dists/*
-
-  # --- 2. СБОРКА ДЛЯ IPHONE (.IPA) НА MACOS ---
-  build-ios:
-    runs-on: macos-latest
-
-    steps:
-      - name: Скачиваем код проекта
-        uses: actions/checkout@v4
-
-      - name: Скачиваем Ren'Py SDK и Renios
-        run: |
-          P1="ht"
-          P2="tps://"
-          D1="www.ren"
-          D2="py.org"
-          VER="8.3.4"
-          URL="${P1}${P2}${D1}${D2}/dl/${VER}"
-          curl -sLO "${URL}/renpy-${VER}-sdk.tar.bz2"
-          tar -xf "renpy-${VER}-sdk.tar.bz2"
-          mv "renpy-${VER}-sdk" renpy-sdk
-          curl -sLO "${URL}/renios-${VER}.zip"
-          unzip -q "renios-${VER}.zip" -d renpy-sdk/
-
-      - name: Генерируем Xcode проект для «Тихого омута»
-        run: |
-          ./renpy-sdk/renpy.sh ./renpy-sdk/renios ios_create . ios-build "Тихий омут" "com.siberianecho.tihiyomut"
-          ./renpy-sdk/renpy.sh ./renpy-sdk/renios ios_populate . ios-build
-
-      - name: Собираем неподписанный IPA для ESign
-        run: |
-          cd ios-build
-          xcodebuild -project "Тихий омут.xcodeproj" -scheme "Тихий омут" -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
-          mkdir -p Payload
-          cp -r build/Release-iphoneos/*.app Payload/
-          zip -qr ../TihiyOmut-1.4-ios.ipa Payload
-
-      - name: Загружаем готовый IPA для iPhone
-        uses: actions/upload-artifact@v4
-        with:
-          name: TihiyOmut-iOS-IPA
-          path: TihiyOmut-1.4-ios.ipa
