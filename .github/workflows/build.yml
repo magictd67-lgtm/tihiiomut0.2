@@ -10,7 +10,7 @@ jobs:
   build-win-android:
     runs-on: ubuntu-latest
     env:
-      RENPY_VER: "8.3.4"
+      RENPY_VER: "8.6.2"
       PROJECT_DIR: "${{ github.workspace }}"
 
     steps:
@@ -25,11 +25,11 @@ jobs:
 
       - name: Скачиваем Ren'Py SDK и RAPT
         run: |
-          wget -q https://renpy.org{RENPY_VER}/renpy-${RENPY_VER}-sdk.tar.bz2
-          tar -xf renpy-${RENPY_VER}-sdk.tar.bz2
-          mv renpy-${RENPY_VER}-sdk renpy-sdk
-          wget -q https://renpy.org{RENPY_VER}/rapt-${RENPY_VER}.zip
-          unzip -q rapt-${RENPY_VER}.zip -d renpy-sdk/
+          wget -q "https://renpy.org{RENPY_VER}/renpy-${RENPY_VER}-sdk.tar.bz2"
+          tar -xf "renpy-${RENPY_VER}-sdk.tar.bz2"
+          mv "renpy-${RENPY_VER}-sdk" renpy-sdk
+          wget -q "https://renpy.org{RENPY_VER}/rapt-${RENPY_VER}.zip"
+          unzip -q "rapt-${RENPY_VER}.zip" -d renpy-sdk/
 
       - name: Настраиваем конфиг Android для «Тихого омута»
         run: |
@@ -71,7 +71,7 @@ jobs:
   build-ios:
     runs-on: macos-latest
     env:
-      RENPY_VER: "8.3.4"
+      RENPY_VER: "8.6.2"
       PROJECT_DIR: "${{ github.workspace }}"
 
     steps:
@@ -80,11 +80,11 @@ jobs:
 
       - name: Скачиваем Ren'Py SDK и Renios
         run: |
-          curl -sLO https://renpy.org{RENPY_VER}/renpy-${RENPY_VER}-sdk.tar.bz2
-          tar -xf renpy-${RENPY_VER}-sdk.tar.bz2
-          mv renpy-${RENPY_VER}-sdk renpy-sdk
-          curl -sLO https://renpy.org{RENPY_VER}/renios-${RENPY_VER}.zip
-          unzip -q renios-${RENPY_VER}.zip -d renpy-sdk/
+          curl -sLO "https://renpy.org{RENPY_VER}/renpy-${RENPY_VER}-sdk.tar.bz2"
+          tar -xf "renpy-${RENPY_VER}-sdk.tar.bz2"
+          mv "renpy-${RENPY_VER}-sdk" renpy-sdk
+          curl -sLO "https://renpy.org{RENPY_VER}/renios-${RENPY_VER}.zip"
+          unzip -q "renios-${RENPY_VER}.zip" -d renpy-sdk/
 
       - name: Генерируем Xcode проект для «Тихого омута»
         run: |
