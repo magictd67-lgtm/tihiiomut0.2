@@ -1,4 +1,4 @@
-name: Build RenPy APK
+name: Build Tihiy Omut APK
 
 on: [push]
 
@@ -27,20 +27,20 @@ jobs:
 
       - name: Prepare Project & Build APK
         run: |
-          for f in *" 2"; do [ -e "$f" ] && mv "$f" "${f% 2}"; done
-          mkdir -p project_dir
-          7z x game.7z.001 -oproject_dir/
-          cat << 'EOF' > project_dir/.android.json
-          {"layout": null, "orientation": "sensorLandscape", "package": "com.dev.novellapsycho", "include_pil": false, "numeric_version": 100, "expansion": false, "name": "NovellaPsycho", "source": false, "icon_name": "NovellaPsycho", "version": "1.0", "heap_size": "3", "update_always": true, "store": "none", "permissions": ["VIBRATE", "INTERNET"], "include_sqlite": false, "google_play_key": null, "google_play_salt": null}
+          mkdir -p extracted
+          7z x TihiyOmut-1.7z.001 -oextracted/
+          PROJ_DIR=$(dirname "$(find extracted -type d -name "game" | head -n 1)")
+          cat << 'EOF' > "$PROJ_DIR/.android.json"
+          {"layout": null, "orientation": "sensorLandscape", "package": "com.siberianecho.tihiyomut", "include_pil": false, "numeric_version": 100, "expansion": false, "name": "Тихий омут", "source": false, "icon_name": "Тихий омут", "version": "1.0", "heap_size": "3", "update_always": true, "store": "none", "permissions": ["VIBRATE", "INTERNET"], "include_sqlite": false, "google_play_key": null, "google_play_salt": null}
           EOF
           keytool -genkey -v -keystore android.keystore -alias android -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Dev, OU=Dev, O=Dev, L=City, S=State, C=RU"
           mkdir -p renpy-sdk/rapt/project
           cp android.keystore renpy-sdk/rapt/android.keystore
-          cp android.keystore project_dir/android.keystore
-          xvfb-run -a ./renpy-sdk/renpy.sh ./renpy-sdk/launcher android_build ./project_dir --dest ./output
+          cp android.keystore "$PROJ_DIR/android.keystore"
+          xvfb-run -a ./renpy-sdk/renpy.sh ./renpy-sdk/launcher android_build "$PROJ_DIR" --dest ./output
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: novella-android-apk
+          name: tihiy-omut-apk
           path: output/*.apk
