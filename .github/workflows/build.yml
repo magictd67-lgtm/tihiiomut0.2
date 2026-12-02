@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-all:
+  build-win-android:
     runs-on: ubuntu-latest
     steps:
       - name: Скачиваем код проекта
@@ -34,18 +34,35 @@ jobs:
           }
           EOF
 
-      - name: Собираем Windows, Android и iOS
-        uses: Ayowel/renpy-build-action@v1
+      - name: Собираем Windows и Android
+        uses: Ayowel/build-renpy-action@v1
         with:
           renpy-version: "8.3.4"
           build-win: true
           build-android: true
+
+      - name: Загружаем готовые файлы Windows и Android
+        uses: actions/upload-artifact@v4
+        with:
+          name: TihiyOmut-Win-And-Android
+          path: dists/*
+
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Скачиваем код проекта
+        uses: actions/checkout@v4
+
+      - name: Собираем iOS
+        uses: Ayowel/build-renpy-action@v1
+        with:
+          renpy-version: "8.3.4"
           build-ios: true
           ios-name: "Тихий омут"
           ios-bundle-id: "com.siberianecho.tihiyomut"
 
-      - name: Загружаем готовые файлы
+      - name: Загружаем готовый IPA для iPhone
         uses: actions/upload-artifact@v4
         with:
-          name: TihiyOmut-Builds
+          name: TihiyOmut-iOS-IPA
           path: dists/*
