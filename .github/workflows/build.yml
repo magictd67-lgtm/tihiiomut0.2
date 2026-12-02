@@ -1,68 +1,46 @@
-name: Build Tihiy Omut
+name: Build RenPy APK
 
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
+on: [push]
 
 jobs:
-  build-win-android:
+  build-android:
     runs-on: ubuntu-latest
     steps:
-      - name: Скачиваем код проекта
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Настраиваем конфиг Android
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Download RenPy & RAPT
         run: |
-          cat << 'EOF' > .android.json
-          {
-            "layout": null,
-            "package": "com.siberianecho.tihiyomut",
-            "include_pil": false,
-            "numeric_version": 104,
-            "expansion": false,
-            "name": "Тихий омут",
-            "source": false,
-            "icon_name": "Тихий омут",
-            "version": "1.4",
-            "heap_size": "3",
-            "update_icons": true,
-            "permissions": ["VIBRATE"],
-            "include_sqlite": false,
-            "store": "none",
-            "orientation": "sensorLandscape"
-          }
+          H="www.renpy.org"
+          V="8.3.2"
+          wget -q "https://${H}/dl/${V}/renpy-${V}-sdk.tar.bz2"
+          tar -xf "renpy-${V}-sdk.tar.bz2"
+          mv "renpy-${V}-sdk" renpy-sdk
+          wget -q "https://${H}/dl/${V}/renpy-${V}-rapt.zip"
+          unzip -q "renpy-${V}-rapt.zip" -d renpy-sdk/
+
+      - name: Prepare Project & Build APK
+        run: |
+          for f in *" 2"; do [ -e "$f" ] && mv "$f" "${f% 2}"; done
+          mkdir -p project_dir
+          7z x game.7z.001 -oproject_dir/
+          cat << 'EOF' > project_dir/.android.json
+          {"layout": null, "orientation": "sensorLandscape", "package": "com.dev.novellapsycho", "include_pil": false, "numeric_version": 100, "expansion": false, "name": "NovellaPsycho", "source": false, "icon_name": "NovellaPsycho", "version": "1.0", "heap_size": "3", "update_always": true, "store": "none", "permissions": ["VIBRATE", "INTERNET"], "include_sqlite": false, "google_play_key": null, "google_play_salt": null}
           EOF
+          keytool -genkey -v -keystore android.keystore -alias android -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Dev, OU=Dev, O=Dev, L=City, S=State, C=RU"
+          mkdir -p renpy-sdk/rapt/project
+          cp android.keystore renpy-sdk/rapt/android.keystore
+          cp android.keystore project_dir/android.keystore
+          xvfb-run -a ./renpy-sdk/renpy.sh ./renpy-sdk/launcher android_build ./project_dir --dest ./output
 
-      - name: Собираем Windows и Android
-        uses: Ayowel/build-renpy-action@v1
-        with:
-          renpy-version: "8.3.4"
-          build-win: true
-          build-android: true
-
-      - name: Загружаем готовые файлы Windows и Android
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TihiyOmut-Win-And-Android
-          path: dists/*
-
-  build-ios:
-    runs-on: macos-latest
-    steps:
-      - name: Скачиваем код проекта
-        uses: actions/checkout@v4
-
-      - name: Собираем iOS
-        uses: Ayowel/build-renpy-action@v1
-        with:
-          renpy-version: "8.3.4"
-          build-ios: true
-          ios-name: "Тихий омут"
-          ios-bundle-id: "com.siberianecho.tihiyomut"
-
-      - name: Загружаем готовый IPA для iPhone
-        uses: actions/upload-artifact@v4
-        with:
-          name: TihiyOmut-iOS-IPA
-          path: dists/*
+          name: novella-android-apk
+          path: output/*.apk
