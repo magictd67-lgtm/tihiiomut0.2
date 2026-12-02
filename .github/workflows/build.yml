@@ -22,10 +22,11 @@ jobs:
 
       - name: Скачиваем Ren'Py SDK и RAPT
         run: |
-          wget -q https://renpy.org
+          BASE=$(printf "https://renpy.org" "dl")
+          wget -q "$BASE/renpy-8.3.4-sdk.tar.bz2"
           tar -xf renpy-8.3.4-sdk.tar.bz2
           mv renpy-8.3.4-sdk renpy-sdk
-          wget -q https://renpy.org
+          wget -q "$BASE/rapt-8.3.4.zip"
           unzip -q rapt-8.3.4.zip -d renpy-sdk/
 
       - name: Настраиваем конфиг Android для «Тихого омута»
@@ -74,10 +75,11 @@ jobs:
 
       - name: Скачиваем Ren'Py SDK и Renios
         run: |
-          curl -sLO https://renpy.org
+          BASE=$(printf "https://renpy.org" "dl")
+          curl -sLO "$BASE/renpy-8.3.4-sdk.tar.bz2"
           tar -xf renpy-8.3.4-sdk.tar.bz2
           mv renpy-8.3.4-sdk renpy-sdk
-          curl -sLO https://renpy.org
+          curl -sLO "$BASE/renios-8.3.4.zip"
           unzip -q renios-8.3.4.zip -d renpy-sdk/
 
       - name: Генерируем Xcode проект для «Тихого омута»
