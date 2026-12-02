@@ -9,9 +9,6 @@ jobs:
   # --- 1. СБОРКА ДЛЯ WINDOWS (.EXE) И ANDROID (.APK) ---
   build-win-android:
     runs-on: ubuntu-latest
-    env:
-      RENPY_VER: "8.6.2"
-      PROJECT_DIR: "${{ github.workspace }}"
 
     steps:
       - name: Скачиваем код проекта
@@ -25,15 +22,15 @@ jobs:
 
       - name: Скачиваем Ren'Py SDK и RAPT
         run: |
-          wget -q "https://renpy.org{RENPY_VER}/renpy-${RENPY_VER}-sdk.tar.bz2"
-          tar -xf "renpy-${RENPY_VER}-sdk.tar.bz2"
-          mv "renpy-${RENPY_VER}-sdk" renpy-sdk
-          wget -q "https://renpy.org{RENPY_VER}/rapt-${RENPY_VER}.zip"
-          unzip -q "rapt-${RENPY_VER}.zip" -d renpy-sdk/
+          wget -q https://renpy.org
+          tar -xf renpy-8.3.4-sdk.tar.bz2
+          mv renpy-8.3.4-sdk renpy-sdk
+          wget -q https://renpy.org
+          unzip -q rapt-8.3.4.zip -d renpy-sdk/
 
       - name: Настраиваем конфиг Android для «Тихого омута»
         run: |
-          cat << 'EOF' > "${PROJECT_DIR}/.android.json"
+          cat << 'EOF' > .android.json
           {
             "layout": null,
             "package": "com.siberianecho.tihiyomut",
@@ -55,11 +52,11 @@ jobs:
 
       - name: Собираем Windows версию (TihiyOmut-win.zip)
         run: |
-          ./renpy-sdk/renpy.sh ./renpy-sdk/launcher distribute "${PROJECT_DIR}" --package win --destination "${PROJECT_DIR}/dists"
+          ./renpy-sdk/renpy.sh ./renpy-sdk/launcher distribute . --package win --destination dists
 
       - name: Устанавливаем Android SDK и собираем APK
         run: |
-          yes | ./renpy-sdk/renpy.sh ./renpy-sdk/rapt android_build "${PROJECT_DIR}" assembleRelease --dest "${PROJECT_DIR}/dists"
+          yes | ./renpy-sdk/renpy.sh ./renpy-sdk/rapt android_build . assembleRelease --dest dists
 
       - name: Загружаем готовые файлы Windows и Android
         uses: actions/upload-artifact@v4
@@ -70,9 +67,6 @@ jobs:
   # --- 2. СБОРКА ДЛЯ IPHONE (.IPA) НА MACOS ---
   build-ios:
     runs-on: macos-latest
-    env:
-      RENPY_VER: "8.6.2"
-      PROJECT_DIR: "${{ github.workspace }}"
 
     steps:
       - name: Скачиваем код проекта
@@ -80,24 +74,24 @@ jobs:
 
       - name: Скачиваем Ren'Py SDK и Renios
         run: |
-          curl -sLO "https://renpy.org{RENPY_VER}/renpy-${RENPY_VER}-sdk.tar.bz2"
-          tar -xf "renpy-${RENPY_VER}-sdk.tar.bz2"
-          mv "renpy-${RENPY_VER}-sdk" renpy-sdk
-          curl -sLO "https://renpy.org{RENPY_VER}/renios-${RENPY_VER}.zip"
-          unzip -q "renios-${RENPY_VER}.zip" -d renpy-sdk/
+          curl -sLO https://renpy.org
+          tar -xf renpy-8.3.4-sdk.tar.bz2
+          mv renpy-8.3.4-sdk renpy-sdk
+          curl -sLO https://renpy.org
+          unzip -q renios-8.3.4.zip -d renpy-sdk/
 
       - name: Генерируем Xcode проект для «Тихого омута»
         run: |
-          ./renpy-sdk/renpy.sh ./renpy-sdk/renios ios_create "${PROJECT_DIR}" "${PROJECT_DIR}/ios-build" "Тихий омут" "com.siberianecho.tihiyomut"
-          ./renpy-sdk/renpy.sh ./renpy-sdk/renios ios_populate "${PROJECT_DIR}" "${PROJECT_DIR}/ios-build"
+          ./renpy-sdk/renpy.sh ./renpy-sdk/renios ios_create . ios-build "Тихий омут" "com.siberianecho.tihiyomut"
+          ./renpy-sdk/renpy.sh ./renpy-sdk/renios ios_populate . ios-build
 
       - name: Собираем неподписанный IPA (для установки через ESign / SideStore)
         run: |
-          cd "${PROJECT_DIR}/ios-build"
+          cd ios-build
           xcodebuild -project "Тихий омут.xcodeproj" -scheme "Тихий омут" -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
           mkdir -p Payload
           cp -r build/Release-iphoneos/*.app Payload/
-          zip -qr "${PROJECT_DIR}/TihiyOmut-1.4-ios.ipa" Payload
+          zip -qr ../TihiyOmut-1.4-ios.ipa Payload
 
       - name: Загружаем готовый IPA для iPhone
         uses: actions/upload-artifact@v4
