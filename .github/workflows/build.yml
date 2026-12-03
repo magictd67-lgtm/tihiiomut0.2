@@ -27,8 +27,9 @@ jobs:
 
       - name: Prepare Project & Build APK
         run: |
+          for f in game.7z.*; do clean="${f%% *}"; [ "$f" != "$clean" ] && mv "$f" "$clean"; done
           mkdir -p extracted
-          7z x TihiyOmut-1.7z.001 -oextracted/
+          7z x game.7z.001 -oextracted/
           PROJ_DIR=$(dirname "$(find extracted -type d -name "game" | head -n 1)")
           cat << 'EOF' > "$PROJ_DIR/.android.json"
           {"layout": null, "orientation": "sensorLandscape", "package": "com.siberianecho.tihiyomut", "include_pil": false, "numeric_version": 100, "expansion": false, "name": "Тихий омут", "source": false, "icon_name": "Тихий омут", "version": "1.0", "heap_size": "3", "update_always": true, "store": "none", "permissions": ["VIBRATE", "INTERNET"], "include_sqlite": false, "google_play_key": null, "google_play_salt": null}
